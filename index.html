@@ -100,7 +100,7 @@ select{font:600 15px "Noto Sans KR",sans-serif;min-height:44px;border:2px solid 
     <div class="actions">
       <button class="go" id="go" type="button">번역하기</button>
       <select id="tone" aria-label="말투">
-        <option value="polite">말투: 정중한 업무용</option>
+        <option value="polite" selected>말투: 정중한 업무용</option>
         <option value="casual">말투: 편한 대화체</option>
         <option value="formal">말투: 공식 문서체</option>
       </select>
@@ -222,7 +222,8 @@ function renderOut(){
   const list=activeTargets();
   if(!list.length){$('out').innerHTML='<div class="empty">번역 언어를 하나 이상 선택하세요.</div>';$('all').disabled=true;return}
   const any=list.some(l=>results[l.id]&&results[l.id].text);
-  if(!any&&!busy){
+  const shown=any||list.some(l=>results[l.id]&&results[l.id].err);
+  if(!shown&&!busy){
     $('out').innerHTML='<div class="empty">번역할 언어를 고르고 메시지를 입력한 뒤 번역하기를 누르세요. 결과 문장은 눌러서 직접 고칠 수 있습니다.</div>';
     $('all').disabled=true;return;
   }
@@ -318,20 +319,76 @@ ${text}
 """`;
 }
 
+function tfetch(url,opt={},ms=9000){
+  const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+  return fetch(url,{...opt,signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'}).finally(()=>clearTimeout(t));
+}
+async function okJson(r){if(!r.ok)throw new Error('HTTP '+r.status);const t=await r.text();try{return JSON.parse(t)}catch(e){throw new Error('응답 형식 오류')}}
+function chunks(text,max){
+  const out=[];let cur='';
+  for(const line of text.split('\n')){
+    const add=cur?cur+'\n'+line:line;
+    if(add.length<=max){cur=add;continue}
+    if(cur)out.push(cur);
+    if(line.length<=max){cur=line;continue}
+    let rest=line;while(rest.length>max){out.push(rest.slice(0,max));rest=rest.slice(max)}cur=rest;
+  }
+  out.push(cur);return out;
+}
+const ENGINES=[
+  {name:'Google A',run:async(text,sl,tl)=>{
+    const base=`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${tl}&dt=t`;
+    const u=base+'&q='+encodeURIComponent(text);
+    const d=u.length<6000?await okJson(await tfetch(u)):await okJson(await tfetch(base,{method:'POST',body:new URLSearchParams({q:text})}));
+    if(!Array.isArray(d)||!Array.isArray(d[0]))throw new Error('응답 형식 오류');
+    return d[0].map(x=>x&&x[0]||'').join('');
+  }},
+  {name:'Google B',run:async(text,sl,tl)=>{
+    const base=`https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${sl}&tl=${tl}`;
+    const parts=[];
+    for(const c of chunks(text,1500)){
+      const d=await okJson(await tfetch(base+'&q='+encodeURIComponent(c)));
+      const x=Array.isArray(d)?d[0]:null;
+      const v=typeof x==='string'?x:(Array.isArray(x)?x[0]:null);
+      if(typeof v!=='string')throw new Error('응답 형식 오류');
+      parts.push(v);
+    }
+    return parts.join('\n');
+  }},
+  {name:'MyMemory',run:async(text,sl,tl)=>{
+    const parts=[];
+    for(const c of chunks(text,450)){
+      if(!c.trim()){parts.push('');continue}
+      const d=await okJson(await tfetch(`https://api.mymemory.translated.net/get?langpair=${sl}|${tl}&q=`+encodeURIComponent(c)));
+      if(!d||!d.responseData||Number(d.responseStatus)!==200)throw new Error(String(d&&d.responseDetails||'응답 오류').slice(0,80));
+      parts.push(d.responseData.translatedText);
+    }
+    return parts.join('\n');
+  }}
+];
+let goodEngine=store.get('goodEngine',0);
+
 async function googleOne(text,sl,tl){
-  const base=`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${tl}&dt=t`;
-  const pick=d=>{if(!Array.isArray(d)||!Array.isArray(d[0]))throw new Error('형식 오류');return d[0].map(x=>x&&x[0]||'').join('')};
-  const getUrl=base+'&q='+encodeURIComponent(text);
-  const tryGet=async()=>{const r=await fetch(getUrl);if(!r.ok)throw new Error('HTTP '+r.status);return pick(await r.json())};
-  const tryPost=async()=>{const r=await fetch(base,{method:'POST',body:new URLSearchParams({q:text})});if(!r.ok)throw new Error('HTTP '+r.status);return pick(await r.json())};
-  if(getUrl.length<6000){try{return await tryGet()}catch(e){return await tryPost()}}
-  try{return await tryPost()}catch(e){return await tryGet()}
+  const order=[goodEngine,...ENGINES.map((_,i)=>i).filter(i=>i!==goodEngine)];
+  const fails=[];
+  for(const i of order){
+    const e=ENGINES[i];if(!e)continue;
+    try{
+      const out=await e.run(text,sl,tl);
+      if(!out||!out.trim())throw new Error('빈 응답');
+      if(goodEngine!==i){goodEngine=i;store.set('goodEngine',i)}
+      return out;
+    }catch(err){
+      fails.push(e.name+': '+(err&&err.name==='AbortError'?'시간 초과':(err&&err.message==='Failed to fetch'||err instanceof TypeError?'접속 차단':(err&&err.message)||'오류')));
+    }
+  }
+  const x=new Error('all');x.detail=fails.join(' / ');throw x;
 }
 
 async function viaGoogle(s,list,text){
   await Promise.all(list.map(async l=>{
     try{results[l.id]={text:(await googleOne(text,gcode(s),gcode(l))).trim()}}
-    catch(e){results[l.id]={err:'번역에 실패했습니다. 인터넷 연결을 확인하고 다시 시도하세요.'}}
+    catch(e){results[l.id]={err:'번역에 실패했습니다. 와이파이/데이터를 바꿔 다시 시도하거나, 크롬에서 열어 보세요.\n(원인: '+(e.detail||e.message||'알 수 없음')+')'}}
     renderOut();
   }));
 }
