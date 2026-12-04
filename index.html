@@ -112,6 +112,53 @@ select{font:600 12px "Noto Sans KR",sans-serif;height:26px;border:1px solid var(
 .fld{display:grid;gap:3px;font-size:11.5px;color:var(--grey);font-weight:600;margin-top:6px}
 .fld input{font:14px "Noto Sans KR",sans-serif;height:30px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;border-radius:0}
 .off{padding:10px;border:1px solid var(--red);color:var(--red);font-size:13px;margin-top:10px;display:none}
+@media(min-width:900px){
+  body{font-size:16px}
+  .wrap{max-width:1040px;padding-top:14px}
+  .panel{gap:12px}
+  .tb{gap:6px;margin-bottom:16px}
+  .seg{gap:5px}
+  .tbb{height:28px;padding:0 9px;font-size:11px}
+  .tbb svg{width:13px;height:13px}
+  .tbb.help{font-size:13px}
+  .tbb.help b{width:16px;height:16px;font-size:10px}
+  .by{font-size:12px}
+  .row{gap:6px}
+  .lbl{font-size:13px;width:72px}
+  .chip{height:34px;padding:0 12px;font-size:14px;border-width:1.5px}
+  textarea{min-height:130px;font-size:17px;padding:12px 14px 32px;border-width:1.5px}
+  .count{font-size:12px;right:12px;bottom:8px}
+  .actions{gap:8px}
+  .go{height:40px;padding:0 22px;font-size:15px}
+  .ghost,select{height:34px;font-size:14px;padding:0 12px}
+  select{padding:0 8px}
+  .hint{font-size:13px}
+  .opts{font-size:13.5px;gap:4px 18px}
+  .opts label{min-height:30px}
+  .opts input{width:16px;height:16px}
+  .eng summary{min-height:38px;font-size:13.5px}
+  .fld{font-size:13px}.fld input{height:36px;font-size:15px}
+  .board{margin-top:28px}
+  .bhead{padding:12px 0}
+  .bhead h2{font-size:17px}
+  .all{height:34px;padding:0 16px;font-size:14px}
+  .line{grid-template-columns:110px minmax(0,1fr) auto;gap:16px;padding:14px 0}
+  .code{font-size:34px}
+  .code small{font-size:12.5px;margin-top:6px}
+  .txt{font-size:17px}
+  .cp{height:34px;min-width:68px;font-size:14px;border-width:1.5px}
+  .empty{font-size:15px;padding:24px 0}
+  .hist{margin-top:34px}
+  .hist summary{font-size:15px;min-height:40px}
+  .hist li{padding:8px 0}
+  .hist li span{font-size:15px}
+  .pkHead b{font-size:15px}
+  .pkSearch{height:36px;font-size:15px}
+  .pk{min-height:36px;font-size:14px}
+  .pkGrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+  h1{font-size:17px}.sub{font-size:13.5px}
+  .dlgHead h2{font-size:20px}.steps b{font-size:15px}.steps span,.tips li{font-size:14px}
+}
 @media(max-width:600px){
   .hint.kbd{display:none}
   .thl{display:none}
