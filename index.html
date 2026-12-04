@@ -90,6 +90,14 @@ select{font:600 12px "Noto Sans KR",sans-serif;height:26px;border:1px solid var(
 .txt[contenteditable=true]{outline:none;border-bottom:1px dashed var(--line)}
 .cp{appearance:none;border:1px solid var(--ink);background:transparent;color:var(--ink);font:700 12px "Noto Sans KR",sans-serif;height:26px;min-width:48px;padding:0 8px;cursor:pointer;border-radius:0}
 .cp:disabled{opacity:.35}
+.ctl{display:flex;gap:4px;align-items:center}
+.mv{appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);width:26px;height:26px;padding:0;cursor:pointer;border-radius:0;display:inline-grid;place-items:center}
+.mv svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.mv:hover:not(:disabled){border-color:var(--ink)}
+.mv:disabled{opacity:.25;cursor:default}
+.line.moved{animation:mvflash .6s ease-out}
+@keyframes mvflash{from{background:color-mix(in srgb,var(--red) 22%,transparent)}to{background:transparent}}
+@media(prefers-reduced-motion:reduce){.line.moved{animation:none}}
 .cp.ok,.all.ok{background:var(--red);border-color:var(--red);color:#fff}
 .empty{padding:18px 0;color:var(--grey);font-size:13px}
 .bar{height:3px;background:var(--red);transform-origin:left;animation:load 1.2s ease-in-out infinite}
@@ -147,6 +155,8 @@ select{font:600 12px "Noto Sans KR",sans-serif;height:26px;border:1px solid var(
   .code small{font-size:12.5px;margin-top:6px}
   .txt{font-size:17px}
   .cp{height:34px;min-width:68px;font-size:14px;border-width:1.5px}
+  .mv{width:34px;height:34px}.mv svg{width:14px;height:14px}
+  .ctl{gap:6px}
   .empty{font-size:15px;padding:24px 0}
   .hist{margin-top:34px}
   .hist summary{font-size:15px;min-height:40px}
@@ -169,7 +179,7 @@ select{font:600 12px "Noto Sans KR",sans-serif;height:26px;border:1px solid var(
   .code{font-size:20px;grid-column:1}
   .code small{display:inline;margin-left:6px}
   .txt{grid-column:1/-1;grid-row:2}
-  .cp{grid-column:2;grid-row:1}
+  .ctl{grid-column:2;grid-row:1}
   .lbl{width:30px;font-size:11px;line-height:1.2}
   .row>.row{flex:1}
 }
@@ -218,7 +228,7 @@ select{font:600 12px "Noto Sans KR",sans-serif;height:26px;border:1px solid var(
     </div>
     <div class="opts">
       <label><input type="checkbox" id="optNoOrig"> <span data-i="optNoOrig">전체 복사에 원문 제거</span></label>
-      <label><input type="checkbox" id="optFlag"> <span data-i="optFlag">전체 복사에 언어 표시 [VI] 붙이기</span></label>
+      <label><input type="checkbox" id="optFlag"> <span data-i="optFlag">전체 복사에 언어 코드 붙이기 (예: [KO] [EN])</span></label>
     </div>
     <details class="eng" id="engBox">
       <summary><span data-i="engLbl">번역 엔진:</span> <b id="engName">Google 번역 (무료)</b></summary>
@@ -306,13 +316,13 @@ const LANGS=[
 ];
 const L=id=>LANGS.find(l=>l.id===id);
 const I18N={
-ko:{helpBtn:'사용법',helpTitle:'사용법',close:'닫기',tipsTitle:'알아두면 좋은 것',
+ko:{moveUp:'위로',moveDown:'아래로',helpBtn:'사용법',helpTitle:'사용법',close:'닫기',tipsTitle:'알아두면 좋은 것',
 helpSteps:[['입력 언어 고르기','내가 메시지를 쓸 언어를 누릅니다.'],['번역 언어 고르기','받을 언어를 여러 개 눌러 켭니다(빨간색 = 선택됨). 목록에 없는 언어는 「+ 언어 추가」에서 켭니다.'],['메시지 쓰고 번역','입력창에 쓰고 「번역하기」를 누릅니다. PC에서는 Ctrl+Enter 로도 됩니다.'],['확인하고 고치기','번역된 문장을 눌러 직접 고칠 수 있습니다.'],['복사해서 붙여넣기','언어별 「복사」나 「전체 복사」를 누른 뒤 카톡·잘로 대화창에 붙여넣습니다.']],
-helpTips:['<b>전체 복사</b>는 원문과 모든 번역을 한 번에 복사합니다. 아래 체크박스로 원문을 빼거나 [VI] 같은 언어 표시를 붙일 수 있습니다.','<b>번역 엔진</b>은 기본이 무료 Google 번역입니다. Claude API 키가 있으면 말투와 전문용어를 더 잘 맞춥니다(말투 선택은 Claude에서만 적용).','<b>최근 번역 기록</b>에서 예전 번역을 다시 불러올 수 있습니다.','오른쪽 위 <b>KR / US / VN</b>은 화면 글자 언어, <b>BLACK / WHITE</b>는 화면 색입니다.','설정과 기록은 이 기기의 브라우저에만 저장됩니다.'],aInput:'입력',lblSrc:'입력 언어',lblTgt:'번역 언어',pkTitle:'표시할 언어 선택',pkSearch:'언어 검색 (예: 일본, thai)',done:'완료',
+helpTips:['번역 결과 오른쪽 <b>▲▼</b> 버튼으로 언어 순서를 바꿀 수 있고, <b>전체 복사</b>도 그 순서대로 복사됩니다. 순서는 다음에도 기억됩니다.','<b>전체 복사</b>는 원문과 모든 번역을 한 번에 복사합니다. 아래 체크박스로 원문을 빼거나 [KO]·[EN] 같은 언어 코드를 붙일 수 있습니다.','<b>번역 엔진</b>은 기본이 무료 Google 번역입니다. Claude API 키가 있으면 말투와 전문용어를 더 잘 맞춥니다(말투 선택은 Claude에서만 적용).','<b>최근 번역 기록</b>에서 예전 번역을 다시 불러올 수 있습니다.','오른쪽 위 <b>KR / US / VN</b>은 화면 글자 언어, <b>BLACK / WHITE</b>는 화면 색입니다.','설정과 기록은 이 기기의 브라우저에만 저장됩니다.'],aInput:'입력',lblSrc:'입력 언어',lblTgt:'번역 언어',pkTitle:'표시할 언어 선택',pkSearch:'언어 검색 (예: 일본, thai)',done:'완료',
 pkHint:'켜진 언어가 위 입력·번역 언어 버튼에 나타납니다. 새로 켠 언어는 번역 언어로 바로 선택됩니다.',
 inpPh:'여기에 메시지를 쓰세요. Ctrl+Enter 로 바로 번역합니다.',aSource:'원문',go:'번역하기',aTone:'말투',
 tonePolite:'말투: 정중한 업무용',toneCasual:'말투: 편한 대화체',toneFormal:'말투: 공식 문서체',clr:'지우기',
-optNoOrig:'전체 복사에 원문 제거',optFlag:'전체 복사에 언어 표시 [VI] 붙이기',aUi:'화면 언어',aTheme:'화면 테마',
+optNoOrig:'전체 복사에 원문 제거',optFlag:'전체 복사에 언어 코드 붙이기 (예: [KO] [EN])',aUi:'화면 언어',aTheme:'화면 테마',
 engLbl:'번역 엔진:',engGoogle:'Google 번역 (무료)',engGoogleBtn:'Google 번역 · 무료, 키 불필요',engClaudeBtn:'Claude API · 말투·전문용어 반영',
 apiKeyLbl:'Anthropic API 키',modelLbl:'모델',keyHint:'키는 이 PC 브라우저에만 저장되고 GitHub에는 올라가지 않습니다. 공용 PC에서는 쓰지 마세요. 키 발급: console.anthropic.com',
 toneNote:'Google 번역은 말투 선택이 적용되지 않습니다.',results:'번역 결과',copyAll:'전체 복사',histTitle:'최근 번역 기록',
@@ -325,13 +335,13 @@ failG:'번역에 실패했습니다. 와이파이/데이터를 바꿔 다시 시
 needKey:'Claude API 키를 입력하세요.',badKey:'API 키가 올바르지 않습니다.',rate:'요청이 많습니다. 잠시 후 다시 시도하세요.',badModel:'모델 이름을 확인하세요: ',claudeErr:'Claude 오류: ',
 missLang:'이 언어의 번역을 받지 못했습니다. 다시 시도하세요.',needText:'메시지를 먼저 입력하세요.',needLang:'번역 언어를 선택하세요.',
 failNet:'번역에 실패했습니다. 인터넷 연결을 확인하고 다시 시도하세요.',noHist:'아직 기록이 없습니다.',load:'불러오기'},
-en:{helpBtn:'Help',helpTitle:'How to use',close:'Close',tipsTitle:'Good to know',
+en:{moveUp:'Move up',moveDown:'Move down',helpBtn:'Help',helpTitle:'How to use',close:'Close',tipsTitle:'Good to know',
 helpSteps:[['Choose the source language','Tap the language you will write in.'],['Choose target languages','Tap one or more languages to turn them on (red = selected). Missing a language? Use “+ Add language”.'],['Write and translate','Type your message and press “Translate”. On a PC, Ctrl+Enter also works.'],['Check and edit','Tap any translated sentence to correct it directly.'],['Copy and paste','Press “Copy” on a language, or “Copy all”, then paste into KakaoTalk or Zalo.']],
-helpTips:['<b>Copy all</b> copies the original and every translation at once. The checkboxes can leave out the original or add tags like [VI].','The default <b>engine</b> is free Google Translate. With a Claude API key you get better tone and technical terms (tone selection works only with Claude).','Reload past translations from <b>Recent translations</b>.','Top right: <b>KR / US / VN</b> changes the screen language, <b>BLACK / WHITE</b> changes the colours.','Settings and history are saved only in this device’s browser.'],aInput:'Input',lblSrc:'From',lblTgt:'To',pkTitle:'Choose languages to show',pkSearch:'Search (e.g. japan, thai)',done:'Done',
+helpTips:['Use the <b>▲▼</b> buttons beside each result to reorder languages. <b>Copy all</b> follows that order, and it is remembered next time.','<b>Copy all</b> copies the original and every translation at once. The checkboxes can leave out the original or add language codes like [KO] or [EN].','The default <b>engine</b> is free Google Translate. With a Claude API key you get better tone and technical terms (tone selection works only with Claude).','Reload past translations from <b>Recent translations</b>.','Top right: <b>KR / US / VN</b> changes the screen language, <b>BLACK / WHITE</b> changes the colours.','Settings and history are saved only in this device’s browser.'],aInput:'Input',lblSrc:'From',lblTgt:'To',pkTitle:'Choose languages to show',pkSearch:'Search (e.g. japan, thai)',done:'Done',
 pkHint:'Languages switched on appear in the From / To buttons above. A newly added language is selected as a target right away.',
 inpPh:'Type your message here. Ctrl+Enter translates.',aSource:'Source text',go:'Translate',aTone:'Tone',
 tonePolite:'Tone: polite business',toneCasual:'Tone: casual chat',toneFormal:'Tone: formal document',clr:'Clear',
-optNoOrig:'Copy all without original',optFlag:'Copy all with [VI] language tags',aUi:'Interface language',aTheme:'Theme',
+optNoOrig:'Copy all without original',optFlag:'Copy all with language codes (e.g. [KO] [EN])',aUi:'Interface language',aTheme:'Theme',
 engLbl:'Engine:',engGoogle:'Google Translate (free)',engGoogleBtn:'Google Translate · free, no key',engClaudeBtn:'Claude API · tone & technical terms',
 apiKeyLbl:'Anthropic API key',modelLbl:'Model',keyHint:'The key is saved only in this browser and is never uploaded to GitHub. Do not use on a shared PC. Get a key: console.anthropic.com',
 toneNote:'Tone selection does not apply to Google Translate.',results:'Translations',copyAll:'Copy all',histTitle:'Recent translations',
@@ -344,13 +354,13 @@ failG:'Translation failed. Switch Wi-Fi/mobile data and try again, or open the p
 needKey:'Enter your Claude API key.',badKey:'The API key is not valid.',rate:'Too many requests. Please try again shortly.',badModel:'Check the model name: ',claudeErr:'Claude error: ',
 missLang:'No translation came back for this language. Please try again.',needText:'Type a message first.',needLang:'Select a target language.',
 failNet:'Translation failed. Check your internet connection and try again.',noHist:'No history yet.',load:'Load'},
-vi:{helpBtn:'Hướng dẫn',helpTitle:'Hướng dẫn sử dụng',close:'Đóng',tipsTitle:'Lưu ý',
+vi:{moveUp:'Lên trên',moveDown:'Xuống dưới',helpBtn:'Hướng dẫn',helpTitle:'Hướng dẫn sử dụng',close:'Đóng',tipsTitle:'Lưu ý',
 helpSteps:[['Chọn ngôn ngữ nguồn','Bấm vào ngôn ngữ bạn sẽ viết.'],['Chọn ngôn ngữ cần dịch','Bấm để bật một hoặc nhiều ngôn ngữ (màu đỏ = đã chọn). Chưa có ngôn ngữ cần dùng? Bấm “+ Thêm ngôn ngữ”.'],['Viết và dịch','Nhập tin nhắn rồi bấm “Dịch”. Trên máy tính có thể dùng Ctrl+Enter.'],['Kiểm tra và sửa','Bấm vào câu đã dịch để sửa trực tiếp.'],['Sao chép và dán','Bấm “Sao chép” ở từng ngôn ngữ hoặc “Sao chép tất cả”, rồi dán vào KakaoTalk hoặc Zalo.']],
-helpTips:['<b>Sao chép tất cả</b> chép bản gốc và mọi bản dịch cùng lúc. Các ô đánh dấu cho phép bỏ bản gốc hoặc thêm nhãn như [VI].','<b>Công cụ dịch</b> mặc định là Google Dịch miễn phí. Có khóa Claude API thì dịch đúng giọng văn và thuật ngữ hơn (chọn giọng văn chỉ áp dụng với Claude).','Có thể mở lại bản dịch cũ trong <b>Lịch sử dịch gần đây</b>.','Góc trên bên phải: <b>KR / US / VN</b> đổi ngôn ngữ giao diện, <b>BLACK / WHITE</b> đổi màu nền.','Cài đặt và lịch sử chỉ được lưu trong trình duyệt của máy này.'],aInput:'Nhập',lblSrc:'Ngôn ngữ nguồn',lblTgt:'Dịch sang',pkTitle:'Chọn ngôn ngữ hiển thị',pkSearch:'Tìm ngôn ngữ (vd: nhật, thai)',done:'Xong',
+helpTips:['Dùng nút <b>▲▼</b> bên phải mỗi kết quả để đổi thứ tự ngôn ngữ. <b>Sao chép tất cả</b> sẽ chép theo thứ tự đó và được ghi nhớ cho lần sau.','<b>Sao chép tất cả</b> chép bản gốc và mọi bản dịch cùng lúc. Các ô đánh dấu cho phép bỏ bản gốc hoặc thêm mã ngôn ngữ như [KO], [EN].','<b>Công cụ dịch</b> mặc định là Google Dịch miễn phí. Có khóa Claude API thì dịch đúng giọng văn và thuật ngữ hơn (chọn giọng văn chỉ áp dụng với Claude).','Có thể mở lại bản dịch cũ trong <b>Lịch sử dịch gần đây</b>.','Góc trên bên phải: <b>KR / US / VN</b> đổi ngôn ngữ giao diện, <b>BLACK / WHITE</b> đổi màu nền.','Cài đặt và lịch sử chỉ được lưu trong trình duyệt của máy này.'],aInput:'Nhập',lblSrc:'Ngôn ngữ nguồn',lblTgt:'Dịch sang',pkTitle:'Chọn ngôn ngữ hiển thị',pkSearch:'Tìm ngôn ngữ (vd: nhật, thai)',done:'Xong',
 pkHint:'Ngôn ngữ đã bật sẽ hiện ở các nút nguồn / dịch sang phía trên. Ngôn ngữ mới bật sẽ được chọn để dịch ngay.',
 inpPh:'Nhập tin nhắn tại đây. Ctrl+Enter để dịch ngay.',aSource:'Văn bản gốc',go:'Dịch',aTone:'Giọng văn',
 tonePolite:'Giọng văn: lịch sự, công việc',toneCasual:'Giọng văn: thân mật',toneFormal:'Giọng văn: văn bản trang trọng',clr:'Xóa',
-optNoOrig:'Sao chép tất cả không kèm bản gốc',optFlag:'Sao chép tất cả kèm nhãn [VI]',aUi:'Ngôn ngữ giao diện',aTheme:'Giao diện',
+optNoOrig:'Sao chép tất cả không kèm bản gốc',optFlag:'Sao chép tất cả kèm mã ngôn ngữ (vd: [KO] [EN])',aUi:'Ngôn ngữ giao diện',aTheme:'Giao diện',
 engLbl:'Công cụ dịch:',engGoogle:'Google Dịch (miễn phí)',engGoogleBtn:'Google Dịch · miễn phí, không cần key',engClaudeBtn:'Claude API · đúng giọng văn & thuật ngữ',
 apiKeyLbl:'Khóa API Anthropic',modelLbl:'Model',keyHint:'Khóa chỉ được lưu trong trình duyệt này, không tải lên GitHub. Không dùng trên máy tính công cộng. Lấy khóa: console.anthropic.com',
 toneNote:'Google Dịch không áp dụng lựa chọn giọng văn.',results:'Kết quả dịch',copyAll:'Sao chép tất cả',histTitle:'Lịch sử dịch gần đây',
@@ -422,7 +432,18 @@ function renderChips(){
   $('tgt').innerHTML=sl.map(l=>`<button class="chip tgt" type="button" data-t="${l.id}" aria-pressed="${tgts.includes(l.id)&&l.id!==src}" ${l.id===src?'disabled':''}>${esc(nm(l))}</button>`).join('')
     +`<button class="chip add" type="button" id="addLang" aria-expanded="${!$('picker').hidden}">${tr('addLang')}</button>`;
 }
-function activeTargets(){return LANGS.filter(l=>tgts.includes(l.id)&&l.id!==src)}
+let order=store.get('order',[]);
+function rank(id){const i=order.indexOf(id);return i<0?1000+LANGS.findIndex(l=>l.id===id):i}
+function activeTargets(){return LANGS.filter(l=>tgts.includes(l.id)&&l.id!==src).sort((a,b)=>rank(a.id)-rank(b.id))}
+function moveLang(id,dir){
+  const ids=activeTargets().map(l=>l.id);const i=ids.indexOf(id),j=i+dir;
+  if(i<0||j<0||j>=ids.length)return;
+  [ids[i],ids[j]]=[ids[j],ids[i]];
+  order=[...ids,...order.filter(x=>!ids.includes(x))];store.set('order',order);
+  renderOut();
+  const el=document.querySelector(`.line[data-l="${id}"]`);
+  if(el){el.classList.add('moved');const b=el.querySelector(`[data-mv="${dir<0?'up':'down'}"]`);const f=(b&&!b.disabled)?b:el.querySelector('.mv:not(:disabled)');if(f)f.focus()}
+}
 
 $('src').addEventListener('click',e=>{
   const b=e.target.closest('[data-s]');if(!b)return;
@@ -476,9 +497,11 @@ function renderOut(){
     const r=results[l.id]||{};
     const cls=r.err?'txt err':(r.text?'txt':'txt wait');
     const body=r.err?esc(r.err):(r.text?esc(r.text):tr('translating'));
-    return `<div class="line"><div class="code">${l.code}<small>${esc(nm(l))}</small></div>
+    const i=list.indexOf(l);
+    return `<div class="line" data-l="${l.id}"><div class="code">${l.code}<small>${esc(nm(l))}</small></div>
       <div class="${cls}" data-edit="${l.id}" ${r.text?'contenteditable="true" spellcheck="false"':''}>${body}</div>
-      <button class="cp" type="button" data-c="${l.id}" ${r.text?'':'disabled'}>${tr('copy')}</button></div>`;
+      <div class="ctl"><button class="mv" type="button" data-mv="up" data-id="${l.id}" aria-label="${esc(nm(l))} ${tr('moveUp')}" title="${tr('moveUp')}" ${i===0?'disabled':''}><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="mv" type="button" data-mv="down" data-id="${l.id}" aria-label="${esc(nm(l))} ${tr('moveDown')}" title="${tr('moveDown')}" ${i===list.length-1?'disabled':''}><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="cp" type="button" data-c="${l.id}" ${r.text?'':'disabled'}>${tr('copy')}</button></div></div>`;
   }).join('');
   $('all').disabled=!any;
 }
@@ -504,6 +527,7 @@ function flash(btn,label){
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1600)}
 
 $('out').addEventListener('click',async e=>{
+  const m=e.target.closest('[data-mv]');if(m){if(!m.disabled)moveLang(m.dataset.id,m.dataset.mv==='up'?-1:1);return}
   const b=e.target.closest('[data-c]');if(!b)return;
   const r=results[b.dataset.c];if(!r||!r.text)return;
   const ok=await copyText(r.text);
