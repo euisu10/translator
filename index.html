@@ -16,12 +16,24 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:980px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px) 64px}
-header{border-top:8px solid var(--ink);padding-top:14px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
-h1{font:800 clamp(28px,5vw,44px)/1.05 Archivo,"Noto Sans KR",sans-serif;font-stretch:112%;margin:0;letter-spacing:-.01em}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(12px,3vw,40px) max(4vw,12px) 40px;border-top:4px solid var(--ink)}
+footer{margin-top:40px;padding-top:12px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+h1{font:800 16px/1.2 Archivo,"Noto Sans KR",sans-serif;font-stretch:112%;margin:0}
 h1 b{color:var(--red)}
-.sub{color:var(--grey);font-size:14px;margin:0}
-.panel{margin-top:22px;display:grid;gap:14px}
+.sub{color:var(--grey);font-size:13px;margin:0}
+.panel{display:grid;gap:12px}
+.chip.add{border-style:dashed;border-color:var(--grey);color:var(--grey)}
+.picker{border:2px solid var(--ink);padding:12px;display:grid;gap:10px}
+.picker[hidden]{display:none}
+.pkHead{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pkHead b{font-size:15px}
+.pkSearch{font:16px "Noto Sans KR",sans-serif;min-height:40px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;border-radius:0;flex:1 1 160px}
+.pkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;max-height:300px;overflow:auto}
+.pk{appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 14px "Noto Sans KR",sans-serif;min-height:40px;padding:0 10px;text-align:left;cursor:pointer;border-radius:0;display:flex;align-items:center;gap:8px}
+.pk i{font-style:normal;font:800 12px Archivo,sans-serif;color:var(--grey);width:24px}
+.pk[aria-pressed=true]{border-color:var(--red);background:var(--red);color:#fff}
+.pk[aria-pressed=true] i{color:#fff}
+.pk:disabled{opacity:.4;cursor:not-allowed}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .lbl{font-size:13px;color:var(--grey);font-weight:600;width:68px;flex:none}
 .chip{appearance:none;border:2px solid var(--ink);background:transparent;color:var(--ink);font:600 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
@@ -74,25 +86,42 @@ select{font:600 15px "Noto Sans KR",sans-serif;min-height:44px;border:2px solid 
 .fld input{font:16px "Noto Sans KR",sans-serif;min-height:44px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;border-radius:0}
 .off{padding:14px;border:2px solid var(--red);color:var(--red);font-size:14px;margin-top:14px;display:none}
 @media(max-width:600px){
+  body{font-size:15px}
+  .panel{gap:10px}
+  .row{gap:6px}
+  .chip{min-height:38px;padding:0 10px;font-size:14px}
+  textarea{min-height:110px;font-size:16px;padding:10px 10px 32px}
+  .go{min-height:46px;padding:0 20px}
+  .ghost,select{min-height:40px}
+  .hint.kbd{display:none}
+  .opts{gap:0 16px;font-size:13px}
+  .opts label{min-height:30px}
+  .pkGrid{max-height:240px}
+  .board{margin-top:20px}
   .line{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}
   .code{font-size:28px;grid-column:1}
   .code small{display:inline;margin-left:8px}
   .txt{grid-column:1/-1;grid-row:2}
   .cp{grid-column:2;grid-row:1}
-  .lbl{width:100%}
+  .lbl{width:34px;font-size:12px;line-height:1.2}
+  .row>.row{flex:1}
 }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>동시 번역<b>.</b></h1>
-    <p class="sub">한 번 쓰고, 여러 언어로 복사해서 카톡·잘로에 붙여넣기</p>
-  </header>
-
   <section class="panel" aria-label="입력">
     <div class="row"><span class="lbl">입력 언어</span><div class="row" id="src"></div></div>
     <div class="row"><span class="lbl">번역 언어</span><div class="row" id="tgt"></div></div>
+    <div class="picker" id="picker" hidden>
+      <div class="pkHead">
+        <b>표시할 언어 선택</b>
+        <input class="pkSearch" id="pkSearch" type="search" placeholder="언어 검색 (예: 일본, thai)" aria-label="언어 검색">
+        <button class="ghost" id="pkClose" type="button">완료</button>
+      </div>
+      <div class="pkGrid" id="pkGrid"></div>
+      <p class="hint">켜진 언어가 위 입력·번역 언어 버튼에 나타납니다. 새로 켠 언어는 번역 언어로 바로 선택됩니다.</p>
+    </div>
     <div class="box">
       <textarea id="inp" placeholder="여기에 메시지를 쓰세요. Ctrl+Enter 로 바로 번역합니다." aria-label="원문"></textarea>
       <span class="count" id="cnt">0자</span>
@@ -105,7 +134,7 @@ select{font:600 15px "Noto Sans KR",sans-serif;min-height:44px;border:2px solid 
         <option value="formal">말투: 공식 문서체</option>
       </select>
       <button class="ghost" id="clr" type="button">지우기</button>
-      <span class="hint">Ctrl+Enter</span>
+      <span class="hint kbd">Ctrl+Enter</span>
     </div>
     <div class="opts">
       <label><input type="checkbox" id="optNoOrig"> 전체 복사에 원문 제거</label>
@@ -146,17 +175,50 @@ select{font:600 15px "Noto Sans KR",sans-serif;min-height:44px;border:2px solid 
     <summary>최근 번역 기록</summary>
     <ul id="hist"></ul>
   </details>
+
+  <footer>
+    <h1>동시 번역<b>.</b></h1>
+    <p class="sub">한 번 쓰고, 여러 언어로 복사해서 카톡·잘로에 붙여넣기</p>
+  </footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
 {
 const LANGS=[
-  {id:'ko',code:'KO',name:'한국어',full:'Korean'},
-  {id:'vi',code:'VI',name:'베트남어',full:'Vietnamese'},
-  {id:'en',code:'EN',name:'영어',full:'English'},
-  {id:'zh',code:'ZH',name:'중국어',full:'Simplified Chinese',g:'zh-CN'}
+  {id:'ko',code:'KO',name:'한국어',full:'Korean',k:'korean'},
+  {id:'vi',code:'VI',name:'베트남어',full:'Vietnamese',k:'tieng viet'},
+  {id:'en',code:'EN',name:'영어',full:'English',k:'english'},
+  {id:'zh',code:'ZH',name:'중국어(간체)',full:'Simplified Chinese',g:'zh-CN',k:'chinese 중문 간체'},
+  {id:'zh-TW',code:'TW',name:'중국어(번체)',full:'Traditional Chinese (Taiwan)',g:'zh-TW',k:'chinese taiwan 대만 번체'},
+  {id:'ja',code:'JA',name:'일본어',full:'Japanese',k:'japanese 일어'},
+  {id:'th',code:'TH',name:'태국어',full:'Thai',k:'thai'},
+  {id:'id',code:'ID',name:'인도네시아어',full:'Indonesian',k:'indonesian bahasa'},
+  {id:'ms',code:'MS',name:'말레이어',full:'Malay',k:'malay malaysia'},
+  {id:'tl',code:'TL',name:'필리핀어(타갈로그)',full:'Filipino (Tagalog)',k:'filipino tagalog philippines'},
+  {id:'km',code:'KM',name:'크메르어(캄보디아)',full:'Khmer',k:'khmer cambodia'},
+  {id:'lo',code:'LO',name:'라오어',full:'Lao',k:'lao laos'},
+  {id:'my',code:'MY',name:'미얀마어',full:'Burmese',k:'burmese myanmar'},
+  {id:'hi',code:'HI',name:'힌디어',full:'Hindi',k:'hindi india 인도'},
+  {id:'bn',code:'BN',name:'벵골어',full:'Bengali',k:'bengali bangladesh'},
+  {id:'ne',code:'NE',name:'네팔어',full:'Nepali',k:'nepali nepal'},
+  {id:'mn',code:'MN',name:'몽골어',full:'Mongolian',k:'mongolian'},
+  {id:'uz',code:'UZ',name:'우즈베크어',full:'Uzbek',k:'uzbek'},
+  {id:'kk',code:'KK',name:'카자흐어',full:'Kazakh',k:'kazakh'},
+  {id:'ru',code:'RU',name:'러시아어',full:'Russian',k:'russian'},
+  {id:'es',code:'ES',name:'스페인어',full:'Spanish',k:'spanish espanol'},
+  {id:'pt',code:'PT',name:'포르투갈어',full:'Portuguese',k:'portuguese brazil'},
+  {id:'fr',code:'FR',name:'프랑스어',full:'French',k:'french'},
+  {id:'de',code:'DE',name:'독일어',full:'German',k:'german'},
+  {id:'it',code:'IT',name:'이탈리아어',full:'Italian',k:'italian'},
+  {id:'nl',code:'NL',name:'네덜란드어',full:'Dutch',k:'dutch'},
+  {id:'pl',code:'PL',name:'폴란드어',full:'Polish',k:'polish'},
+  {id:'tr',code:'TR',name:'튀르키예어',full:'Turkish',k:'turkish 터키'},
+  {id:'ar',code:'AR',name:'아랍어',full:'Arabic',k:'arabic'},
+  {id:'fa',code:'FA',name:'페르시아어',full:'Persian',k:'persian farsi iran'},
+  {id:'ur',code:'UR',name:'우르두어',full:'Urdu',k:'urdu pakistan'}
 ];
+const L=id=>LANGS.find(l=>l.id===id);
 const gcode=l=>l.g||l.id;
 const TONES={
   polite:'polite, professional business chat tone suitable for coworkers and clients (e.g. Vietnamese with anh/chị/em style respectful forms where natural, Korean in 해요/합니다 style)',
@@ -166,8 +228,11 @@ const TONES={
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('mt_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('mt_'+k,JSON.stringify(v))}catch(e){}}};
 
-let src=store.get('src','ko');
-let tgts=store.get('tgts',['vi','en','zh']);
+let shown=store.get('shown',['ko','vi','en','zh']).filter(L);
+let src=store.get('src','ko');if(!L(src))src='ko';
+if(!shown.includes(src))shown.unshift(src);
+let tgts=store.get('tgts',['vi','en','zh']).filter(id=>shown.includes(id));
+function saveLangs(){store.set('shown',shown);store.set('tgts',tgts);store.set('src',src)}
 let results={};
 let busy=false;
 let hist=store.get('hist',[]);
@@ -196,9 +261,12 @@ $('optNoOrig').checked=store.get('optNoOrig',false);
 $('optFlag').checked=store.get('optFlag',false);
 $('inp').value=store.get('draft','');
 
+function shownLangs(){return LANGS.filter(l=>shown.includes(l.id))}
 function renderChips(){
-  $('src').innerHTML=LANGS.map(l=>`<button class="chip" type="button" data-s="${l.id}" aria-pressed="${l.id===src}">${l.name}</button>`).join('');
-  $('tgt').innerHTML=LANGS.map(l=>`<button class="chip tgt" type="button" data-t="${l.id}" aria-pressed="${tgts.includes(l.id)&&l.id!==src}" ${l.id===src?'disabled':''}>${l.name}</button>`).join('');
+  const sl=shownLangs();
+  $('src').innerHTML=sl.map(l=>`<button class="chip" type="button" data-s="${l.id}" aria-pressed="${l.id===src}">${l.name}</button>`).join('');
+  $('tgt').innerHTML=sl.map(l=>`<button class="chip tgt" type="button" data-t="${l.id}" aria-pressed="${tgts.includes(l.id)&&l.id!==src}" ${l.id===src?'disabled':''}>${l.name}</button>`).join('')
+    +`<button class="chip add" type="button" id="addLang" aria-expanded="${!$('picker').hidden}">+ 언어 추가</button>`;
 }
 function activeTargets(){return LANGS.filter(l=>tgts.includes(l.id)&&l.id!==src)}
 
@@ -206,15 +274,38 @@ $('src').addEventListener('click',e=>{
   const b=e.target.closest('[data-s]');if(!b)return;
   const old=src;src=b.dataset.s;
   if(!tgts.includes(old))tgts.push(old);
-  store.set('src',src);store.set('tgts',tgts);
-  results={};renderChips();renderOut();
+  saveLangs();
+  results={};renderChips();renderOut();renderPicker();
 });
 $('tgt').addEventListener('click',e=>{
+  if(e.target.closest('#addLang')){togglePicker();return}
   const b=e.target.closest('[data-t]');if(!b||b.disabled)return;
   const id=b.dataset.t;
   tgts=tgts.includes(id)?tgts.filter(x=>x!==id):[...tgts,id];
-  store.set('tgts',tgts);renderChips();renderOut();
+  saveLangs();renderChips();renderOut();
 });
+
+function renderPicker(){
+  const q=$('pkSearch').value.trim().toLowerCase();
+  const list=LANGS.filter(l=>!q||(l.name+' '+l.full+' '+l.id+' '+(l.k||'')).toLowerCase().includes(q));
+  $('pkGrid').innerHTML=list.length?list.map(l=>`<button class="pk" type="button" data-p="${l.id}" aria-pressed="${shown.includes(l.id)}" ${l.id===src?'disabled title="입력 언어는 끌 수 없습니다"':''}><i>${l.code}</i>${l.name}</button>`).join('')
+    :'<span class="hint">찾는 언어가 없습니다.</span>';
+}
+function togglePicker(force){
+  const open=force!=null?force:$('picker').hidden;
+  $('picker').hidden=!open;
+  if(open){$('pkSearch').value='';renderPicker()}
+  renderChips();
+}
+$('pkGrid').addEventListener('click',e=>{
+  const b=e.target.closest('[data-p]');if(!b||b.disabled)return;
+  const id=b.dataset.p;
+  if(shown.includes(id)){shown=shown.filter(x=>x!==id);tgts=tgts.filter(x=>x!==id);delete results[id]}
+  else{shown.push(id);if(!tgts.includes(id))tgts.push(id)}
+  saveLangs();renderPicker();renderChips();renderOut();
+});
+$('pkSearch').addEventListener('input',renderPicker);
+$('pkClose').addEventListener('click',()=>togglePicker(false));
 
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
@@ -310,7 +401,8 @@ Rules:
 - Keep meaning exact; keep numbers, units, dates, model numbers, names, and technical terms (HVAC, AHU, FCU, chiller, duct, piping, BOQ, RFI, etc.) accurate and natural for engineers.
 - Keep line breaks and list markers of the original.
 - Do not add explanations, notes, or romanization.
-- Chinese must be Simplified Chinese.
+- "zh" must be Simplified Chinese; "zh-TW" must be Traditional Chinese as used in Taiwan.
+- Each translation must be in the correct native script of its language.
 Return ONLY a JSON object: {${keys}}
 
 Message:
@@ -399,7 +491,7 @@ async function viaClaude(s,list,text){
   const r=await fetch('https://api.anthropic.com/v1/messages',{
     method:'POST',
     headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:$('model').value.trim()||DEF_MODEL,max_tokens:4000,messages:[{role:'user',content:buildPrompt(s,list,text)}]})
+    body:JSON.stringify({model:$('model').value.trim()||DEF_MODEL,max_tokens:8000,messages:[{role:'user',content:buildPrompt(s,list,text)}]})
   });
   const data=await r.json().catch(()=>({}));
   if(!r.ok){
@@ -444,7 +536,9 @@ $('hist').addEventListener('click',e=>{
   const b=e.target.closest('[data-h]');if(!b)return;
   const h=hist[+b.dataset.h];if(!h)return;
   src=h.src;store.set('src',src);
-  for(const k of Object.keys(h.res))if(!tgts.includes(k))tgts.push(k);
+  if(!shown.includes(src))shown.push(src);
+  for(const k of Object.keys(h.res)){if(!L(k))continue;if(!shown.includes(k))shown.push(k);if(!tgts.includes(k))tgts.push(k)}
+  saveLangs();
   $('inp').value=h.text;updCount();
   results={};for(const[k,v]of Object.entries(h.res))if(v)results[k]={text:v};
   renderChips();renderOut();window.scrollTo({top:0,behavior:'smooth'});
