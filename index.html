@@ -65,7 +65,7 @@ h1 b{color:var(--red)}
 .chip:disabled{opacity:.3;cursor:not-allowed}
 .chip:focus-visible,button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .box{position:relative}
-textarea{width:100%;min-height:88px;resize:vertical;border:1px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans KR",sans-serif;padding:8px 10px 26px;display:block}
+textarea{width:100%;min-height:88px;resize:none;overflow-y:hidden;border:1px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans KR",sans-serif;padding:8px 10px 26px;display:block}
 .count{position:absolute;right:10px;bottom:6px;font-size:11px;color:var(--grey)}
 .actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
 .go{appearance:none;border:0;background:var(--red);color:#fff;font:800 13px "Noto Sans KR",sans-serif;height:32px;padding:0 14px;cursor:pointer;border-radius:0}
@@ -557,7 +557,15 @@ $('optNoOrig').addEventListener('change',e=>store.set('optNoOrig',e.target.check
 $('optFlag').addEventListener('change',e=>store.set('optFlag',e.target.checked));
 $('tone').addEventListener('change',e=>store.set('tone',e.target.value));
 
-function updCount(){$('cnt').textContent=tr('chars',$('inp').value.length)}
+function fitInp(){
+  const t=$('inp'),y=window.scrollY;
+  t.style.height='auto';
+  t.style.height=(t.scrollHeight+t.offsetHeight-t.clientHeight)+'px';
+  window.scrollTo(0,y);
+}
+function updCount(){$('cnt').textContent=tr('chars',$('inp').value.length);fitInp()}
+window.addEventListener('resize',fitInp);
+document.fonts&&document.fonts.ready.then(fitInp);
 let dt;
 $('inp').addEventListener('input',()=>{updCount();clearTimeout(dt);dt=setTimeout(()=>store.set('draft',$('inp').value),400)});
 $('inp').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();translate()}});
